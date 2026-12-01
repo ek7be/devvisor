@@ -25,7 +25,7 @@ jobs:
         run: python3 scripts/bump_cask.py "${GITHUB_REF_NAME}"
 
       - name: Open pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: bump Homebrew cask to ${{ github.ref_name }}"
           title: "chore: bump Homebrew cask to ${{ github.ref_name }}"
