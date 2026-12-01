@@ -896,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "devvisor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-app",
  "serde_json",
@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "devvisor-adapters"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-core",
  "serde",
@@ -919,7 +919,7 @@ dependencies = [
 
 [[package]]
 name = "devvisor-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "devvisor-cleanup"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-core",
  "serde",
@@ -952,14 +952,14 @@ dependencies = [
 
 [[package]]
 name = "devvisor-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "devvisor-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "globset",
  "serde",
@@ -969,7 +969,7 @@ dependencies = [
 
 [[package]]
 name = "devvisor-docker"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-core",
  "serde",
@@ -978,7 +978,7 @@ dependencies = [
 
 [[package]]
 name = "devvisor-menubar"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "block2",
  "libc",
@@ -990,21 +990,21 @@ dependencies = [
 
 [[package]]
 name = "devvisor-platform-linux"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-core",
 ]
 
 [[package]]
 name = "devvisor-platform-macos"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-core",
 ]
 
 [[package]]
 name = "devvisor-platform-windows"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "devvisor-core",
  "serde_json",

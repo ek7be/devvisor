@@ -1,5 +1,5 @@
 cask "devvisor" do
-  version "0.1.0"
+  version "0.1.1"
 
   # Devvisor updates itself through the Tauri updater, so a pinned checksum
   # would go stale on the next release. The release artifacts are published
