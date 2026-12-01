@@ -253,7 +253,9 @@ jobs:
       - name: Download release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download "${GITHUB_REF_NAME}" --dir artifacts --clobber
+        # --repo is required: this job never checks out the repository, and
+        # without a git remote gh cannot infer the repository from the cwd.
+        run: gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --dir artifacts --clobber
 
       - name: Build checksums.txt
         run: |
@@ -264,4 +266,4 @@ jobs:
       - name: Upload checksums.txt
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${GITHUB_REF_NAME}" checksums.txt --clobber
+        run: gh release upload "${GITHUB_REF_NAME}" checksums.txt --repo "${GITHUB_REPOSITORY}" --clobber
