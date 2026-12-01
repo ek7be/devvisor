@@ -26,7 +26,10 @@ concurrency:
 jobs:
   macos-arm:
     name: Build macOS Apple Silicon
-    runs-on: macos-latest
+    # Pinned like build.yml: the macos-latest ARM pool queues for long
+    # stretches and flaps (actions/runner-images#15291); macos-15 is a
+    # stable, well provisioned ARM pool that still builds aarch64.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -80,7 +83,9 @@ jobs:
             then `brew install --cask devvisor`.
 
             Linux: download the AppImage and run the `install-linux.sh` helper
-            from this release. Verify with `checksums.txt`.
+            from the repository (it fetches the latest release and verifies
+            against `checksums.txt`). Verify manual downloads with
+            `checksums.txt` from this release.
 
             Both paths self-update, so you only need to install once.
           releaseDraft: true
@@ -90,7 +95,7 @@ jobs:
   macos-intel:
     name: Build macOS Intel
     needs: macos-arm
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -144,7 +149,9 @@ jobs:
             then `brew install --cask devvisor`.
 
             Linux: download the AppImage and run the `install-linux.sh` helper
-            from this release. Verify with `checksums.txt`.
+            from the repository (it fetches the latest release and verifies
+            against `checksums.txt`). Verify manual downloads with
+            `checksums.txt` from this release.
 
             Both paths self-update, so you only need to install once.
           releaseDraft: true
@@ -197,6 +204,7 @@ jobs:
             librsvg2-dev \
             libxdo-dev \
             libssl-dev \
+            libasound2-dev \
             patchelf
 
       - name: Install Tauri CLI
@@ -219,7 +227,9 @@ jobs:
             then `brew install --cask devvisor`.
 
             Linux: download the AppImage and run the `install-linux.sh` helper
-            from this release. Verify with `checksums.txt`.
+            from the repository (it fetches the latest release and verifies
+            against `checksums.txt`). Verify manual downloads with
+            `checksums.txt` from this release.
 
             Both paths self-update, so you only need to install once.
           releaseDraft: true

@@ -9,6 +9,14 @@ name: Retry Jobs That Never Started
 # minutes with zero executed steps. This guard re-runs only jobs with exactly
 # that signature — a real failure always has executed steps and is never
 # retried here. run_attempt caps the loop at 5 attempts per run.
+#
+# Two guards keep this from doing the wrong thing:
+# - A run superseded by a newer push (Build and Test cancels in-progress
+#   runs) has never-started jobs with the same "cancelled, zero steps"
+#   signature. The job is skipped when a newer run exists for the same
+#   workflow and branch, so superseded runs stay dead.
+# - Reruns are per-job, not "gh run rerun --failed", so jobs that failed for
+#   real reasons in the same run are left alone.
 on:
   workflow_run:
     workflows: [Build and Test, Publish Release Bundles]
@@ -28,10 +36,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          WF_NAME: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
-          n=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
-            --jq '[.jobs[] | select((.conclusion == "cancelled" or .conclusion == "startup_failure") and (.steps | length) == 0)] | length')
-          echo "$n job(s) never started"
-          if [ "$n" -gt 0 ]; then
-            gh run rerun "$RUN_ID" --failed
+          latest=$(gh run list --workflow "$WF_NAME" --branch "$BRANCH" \
+            --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$latest" != "$RUN_ID" ]; then
+            echo "run $RUN_ID was superseded by run $latest; not re-running"
+            exit 0
           fi
+
+          mapfile -t stalled < <(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select((.conclusion == "cancelled" or .conclusion == "startup_failure") and (.steps | length) == 0) | .id')
+          echo "${#stalled[@]} job(s) never started"
+          for id in "${stalled[@]}"; do
+            echo "re-running job $id"
+            gh api -X POST "repos/$GH_REPO/actions/jobs/$id/rerun"
+          done
