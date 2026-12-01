@@ -1,4 +1,9 @@
-name: build
+# Build and Test: CI for every push and pull request that touches code.
+# Runs the frontend build and tests plus the Rust tests on three runners
+# (Linux x86_64, macOS aarch64, Windows x86_64) and compiles the release
+# executable. No artifacts are published here — installers and updater
+# artifacts are built by "Publish Release Bundles" when a tag is pushed.
+name: Build and Test
 
 on:
   # Tags are excluded: pushing a tag runs the release workflow, which builds
@@ -23,7 +28,7 @@ concurrency:
 
 jobs:
   verify:
-    name: ${{ matrix.os }}
+    name: Verify and build on ${{ matrix.os }} (${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:

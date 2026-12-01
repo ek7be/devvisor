@@ -1,4 +1,9 @@
-name: release
+# Publish Release Bundles: triggered by pushing a v*.*.* tag. Builds the
+# macOS (Apple Silicon + Intel) and Linux AppImage installers with signed
+# updater artifacts, uploads them to a draft GitHub release, then generates
+# checksums.txt for verification. Publishing the release also triggers
+# "Bump Homebrew Cask" to open its version-bump pull request.
+name: Publish Release Bundles
 
 on:
   push:

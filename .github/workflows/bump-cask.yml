@@ -1,4 +1,7 @@
-name: bump cask
+# Bump Homebrew Cask: after a release is published, bumps the version in
+# the cask recipe (Casks/) and opens an automated pull request, which the
+# ek7be/devvisor tap serves from.
+name: Bump Homebrew Cask
 
 on:
   release:

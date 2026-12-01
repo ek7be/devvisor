@@ -1,4 +1,7 @@
-name: rerun-unstarted
+# Retry Jobs That Never Started: a guard that watches completed
+# "Build and Test" and "Publish Release Bundles" runs and re-runs jobs
+# that never got a machine. Details below.
+name: Retry Jobs That Never Started
 
 # The macOS hosted-runner pools intermittently assign a machine that never
 # comes online (actions/runner-images#15291): the job flaps between "waiting
@@ -8,7 +11,7 @@ name: rerun-unstarted
 # retried here. run_attempt caps the loop at 5 attempts per run.
 on:
   workflow_run:
-    workflows: [build, release]
+    workflows: [Build and Test, Publish Release Bundles]
     types: [completed]
 
 permissions:
@@ -16,6 +19,7 @@ permissions:
 
 jobs:
   rerun:
+    name: Detect and re-run stalled jobs
     runs-on: ubuntu-latest
     if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5
     steps:
