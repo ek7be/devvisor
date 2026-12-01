@@ -26,10 +26,14 @@ concurrency:
 jobs:
   macos-arm:
     name: Build macOS Apple Silicon
-    # Pinned like build.yml: the macos-latest ARM pool queues for long
-    # stretches and flaps (actions/runner-images#15291); macos-15 is a
-    # stable, well provisioned ARM pool that still builds aarch64.
-    runs-on: macos-15
+    # Built on the Intel image on purpose. The arm64 hosted pool is the one
+    # that stalls (actions/runner-images#15291) and was mid-image-rollout on
+    # 2026-12-01, when every arm64 job here and in build.yml failed with zero
+    # executed steps. macOS makes cross-arch builds cheap: the SDK is
+    # universal, so an Intel host builds the aarch64 binary via --target.
+    # If a bundle ever fails to launch on Apple Silicon, move this job back to
+    # `macos-15` first.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -95,7 +99,9 @@ jobs:
   macos-intel:
     name: Build macOS Intel
     needs: macos-arm
-    runs-on: macos-15
+    # Same image as macos-arm (see the comment there): the arm64 pool is the
+    # one that starves, and this is a native build for x86_64 anyway.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

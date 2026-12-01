@@ -35,11 +35,13 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-          # Pinned instead of macos-latest (= macOS 26): the newest ARM pool
-          # queues for long stretches, while macos-15 is a stable, well
-          # provisioned ARM pool that still builds aarch64-apple-darwin.
-          # macos-14 is retired (Nov 2026), so do not fall back to it.
-          - os: macos-15
+          # Built on the Intel image for the same reason as release.yml: the
+          # arm64 hosted pool is the one that stalls with zero executed steps,
+          # and a universal macOS SDK lets an Intel host produce the aarch64
+          # binary. Tests then exercise the x86_64 code paths; the aarch64
+          # build is still compiled and linked. macos-14 is retired (Nov 2026)
+          # and macos-latest means macOS 26, which queues even longer.
+          - os: macos-15-intel
             target: aarch64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -101,4 +103,7 @@ jobs:
         run: cargo test --workspace
 
       - name: Build the application executable
-        run: cargo build -p devvisor --release
+        # --target so the job really builds the triple in its name. It only
+        # matters on macOS, where the host (Intel) differs from the target
+        # (aarch64); the other rows build their own host triple.
+        run: cargo build -p devvisor --release --target ${{ matrix.target }}
