@@ -15,6 +15,9 @@ jobs:
   bump:
     name: Bump Homebrew cask
     runs-on: ubuntu-latest
+    # Prereleases (a tag like v0.2.0-beta.1 also matches release.yml's
+    # v*.*.* filter) must not bump the cask that brew serves to users.
+    if: ${{ !github.event.release.prerelease }}
     steps:
       - uses: actions/checkout@v7
 

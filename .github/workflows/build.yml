@@ -26,6 +26,10 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: CI here only needs to read the repo and caches.
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: Verify and build on ${{ matrix.os }} (${{ matrix.target }})
@@ -64,10 +68,9 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # Version comes from the packageManager field in package.json.
       - name: Install pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10
 
       - name: Install Node
         uses: actions/setup-node@v7

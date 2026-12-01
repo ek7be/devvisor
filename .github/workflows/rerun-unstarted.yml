@@ -9,6 +9,14 @@ name: Retry Jobs That Never Started
 # minutes with zero executed steps. This guard re-runs only jobs with exactly
 # that signature — a real failure always has executed steps and is never
 # retried here. run_attempt caps the loop at 5 attempts per run.
+#
+# The freshness check exists because a run cancelled by build.yml's
+# concurrency group before a job started has the SAME zero-step cancelled
+# signature as a stalled job. Without the check this guard resurrects
+# superseded runs and burns runners on commits that were already replaced
+# (that actually happened — see the run_attempt-5 runs in the Actions
+# history). A run is therefore only retried while its commit is still the
+# head of its branch or tag.
 on:
   workflow_run:
     workflows: [Build and Test, Publish Release Bundles]
@@ -28,7 +36,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
+          run_sha=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .head_sha)
+          if ! ref_sha=$(gh api "repos/$GH_REPO/commits/$HEAD_BRANCH" --jq .sha 2>/dev/null); then
+            echo "Cannot resolve head of $HEAD_BRANCH (deleted branch?) — not re-running."
+            exit 0
+          fi
+          if [ "$run_sha" != "$ref_sha" ]; then
+            echo "Run's commit $run_sha is no longer the head of $HEAD_BRANCH ($ref_sha) — superseded, not re-running."
+            exit 0
+          fi
           n=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
             --jq '[.jobs[] | select((.conclusion == "cancelled" or .conclusion == "startup_failure") and (.steps | length) == 0)] | length')
           echo "$n job(s) never started"

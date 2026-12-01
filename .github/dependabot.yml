@@ -1,0 +1,9 @@
+# Keeps the GitHub Actions used by the workflows current. Weekly PRs;
+# every workflow uses the same action versions so they cannot drift apart
+# between files again.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
