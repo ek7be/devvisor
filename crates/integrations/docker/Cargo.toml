@@ -1,0 +1,11 @@
+[package]
+name = "devvisor-docker"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+devvisor-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

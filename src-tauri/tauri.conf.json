@@ -1,0 +1,78 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Devvisor",
+  "version": "0.1.0",
+  "identifier": "dev.devvisor.app",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Devvisor",
+        "width": 440,
+        "height": 520,
+        "minWidth": 320,
+        "minHeight": 240,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "resizable": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "center": false
+      },
+      {
+        "label": "detached",
+        "title": "Devvisor · wide view",
+        "url": "?surface=detached",
+        "width": 960,
+        "height": 720,
+        "minWidth": 520,
+        "minHeight": 400,
+        "decorations": true,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "resizable": true,
+        "skipTaskbar": false,
+        "visible": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["devvisor"]
+      }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFBN0Y4QTczMzhCMTJDODEKUldTQkxMRTRjNHAvR296QTN4SFd1UGhGRHRVUVF6L1BHNlgvYnFQVVNvOWU4QkdnL3RrcnhxbHcK",
+      "endpoints": [
+        "https://github.com/ek7be/devvisor/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

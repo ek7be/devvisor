@@ -1,0 +1,31 @@
+[package]
+name = "devvisor-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+devvisor-platform-macos.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+devvisor-platform-linux.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+devvisor-platform-windows.workspace = true
+
+[dependencies]
+devvisor-core.workspace = true
+devvisor-adapters.workspace = true
+devvisor-docker.workspace = true
+devvisor-cleanup.workspace = true
+devvisor-menubar.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+chrono = { version = "0.4", features = ["clock"] }
+rodio.workspace = true
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-notification = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-updater = "2"

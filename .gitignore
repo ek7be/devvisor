@@ -1,0 +1,8 @@
+/target
+/dist
+/node_modules
+/src-tauri/gen
+.DS_Store
+*.log
+__pycache__/
+*.pyc

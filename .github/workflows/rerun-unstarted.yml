@@ -1,0 +1,33 @@
+name: rerun-unstarted
+
+# The macOS hosted-runner pools intermittently assign a machine that never
+# comes online (actions/runner-images#15291): the job flaps between "waiting
+# for a runner" and "about to start", then GitHub auto-cancels it after ~15
+# minutes with zero executed steps. This guard re-runs only jobs with exactly
+# that signature — a real failure always has executed steps and is never
+# retried here. run_attempt caps the loop at 5 attempts per run.
+on:
+  workflow_run:
+    workflows: [build, release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5
+    steps:
+      - name: Re-run jobs that never got a machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          n=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[] | select((.conclusion == "cancelled" or .conclusion == "startup_failure") and (.steps | length) == 0)] | length')
+          echo "$n job(s) never started"
+          if [ "$n" -gt 0 ]; then
+            gh run rerun "$RUN_ID" --failed
+          fi

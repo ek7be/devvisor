@@ -1,0 +1,126 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Setup: Install frontend deps",
+      "type": "shell",
+      "command": "pnpm install",
+      "detail": "Installs the JavaScript dependencies in node_modules from pnpm-lock.yaml (React, Vite, TypeScript, Vitest, testing-library, Tauri JS API). No Rust compilation and no app is launched. Run once after cloning, and again after pulling changes to package.json or pnpm-lock.yaml. Safe to re-run.",
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: Install Tauri CLI",
+      "type": "shell",
+      "command": "cargo install tauri-cli --version '^2' --locked",
+      "detail": "One-time tool install: compiles the Tauri v2 CLI into ~/.cargo/bin. Required only by the Dev: Full app and Build: Tauri bundle tasks; the pnpm tauri script is just a proxy for this CLI. Slow on first install (several minutes) and unnecessary for Vite-only work, plain cargo builds, or tests. The faster alternative is 'cargo binstall tauri-cli' if cargo-binstall is installed.",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: UI only (Vite HMR)",
+      "type": "shell",
+      "command": "pnpm dev",
+      "detail": "Starts the Vite dev server for src/ + index.html at http://localhost:5173 with React fast refresh. The fastest way to iterate on layout, CSS, theme and components. There is no Tauri webview, so every IPC call (inventory, cleanup, Docker, settings) returns empty/fallback data and there is no menu-bar tray. Leave the task running while you work; stop it to shut Vite down.",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Dev: Full app (Tauri)",
+      "type": "shell",
+      "command": "cargo tauri dev",
+      "detail": "Compiles the Rust workspace in debug mode and launches the real Devvisor window and macOS menu bar. Tauri's beforeDevCommand starts 'pnpm dev' for you, so no separate Vite terminal is needed. React edits hot-reload; Rust edits trigger a rebuild and app restart. Use this to exercise IPC, the tray, process inspection, notifications and real actions. The app starts hidden — look for the eye icon in the menu bar. Actions send real TERM/KILL and can prune Docker, so keep test targets disposable. Needs the Tauri CLI installed.",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Dev: Scan example (no UI)",
+      "type": "shell",
+      "command": "cargo run -p devvisor-app --example scan",
+      "detail": "Runs crates/app/examples/scan.rs once and prints the raw inventory JSON that the Tauri commands would return — detected dev servers, ports, project names and container engines. No window, webview, tray or polling loop, so it is the quickest way to debug framework detection and adapter overlap. Note the example hardcodes MacosPlatform, so it is meaningful on macOS; on other OSes it still compiles but reports macOS-style data. Output is a one-shot snapshot.",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build: Frontend",
+      "type": "shell",
+      "command": "pnpm build",
+      "detail": "Runs 'tsc --noEmit && vite build': type-checks all of src/, then produces the production React bundle in dist/, which Tauri embeds in the binary. This is the default build task (Cmd/Ctrl+Shift+B). TypeScript errors appear in the Problems panel. Takes seconds; no Rust compilation and no app is launched. This task already covers typechecking, so a separate tsc task is unnecessary.",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Build: Debug binary",
+      "type": "shell",
+      "command": "cargo build -p devvisor",
+      "detail": "Compiles the Tauri shell crate (src-tauri) and its devvisor-* workspace dependencies with debug symbols into target/debug/devvisor (or .exe on Windows). It embeds whatever is currently in dist/, so run Build: Frontend first if you changed src/. Fast, unoptimized build for native smoke tests; the resulting binary starts hidden and expects the platform menu-bar/webview stack.",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build: Release binary",
+      "type": "shell",
+      "command": "cargo build -p devvisor --release",
+      "detail": "Compiles the same crate with optimizations into target/release/devvisor. This matches the release step in .github/workflows/build.yml and is the executable shipped inside an installer. Noticeably slower than the debug build. It still embeds the current dist/, so rebuild the frontend after src/ changes. This produces a bare binary only — use Build: Tauri bundle for an actual app/DMG/AppImage with updater artifacts.",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build: Tauri bundle",
+      "type": "shell",
+      "command": "cargo tauri build",
+      "detail": "Packages a distributable app: runs the beforeBuildCommand ('pnpm build'), compiles the release binary and bundles it with dist/ into a platform installer (DMG on macOS, AppImage on Linux, etc.) under target/release/bundle/, including updater artifacts. Because createUpdaterArtifacts is enabled, TAURI_SIGNING_PRIVATE_KEY must be set in your shell or signing will fail. Needs the Tauri CLI and OS system dependencies. Takes minutes — use for final validation, not daily iteration.",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build: All",
+      "type": "shell",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Build: Frontend", "Build: Debug binary"],
+      "detail": "Compound quick build: Build: Frontend followed by Build: Debug binary. Goes from edited sources to a fresh target/debug/devvisor with up-to-date assets, without running tests or bundling. Use before a manual smoke test.",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test: Frontend",
+      "type": "shell",
+      "command": "pnpm test",
+      "detail": "Runs the Vitest suite once, non-watch: src/format.test.ts, src/api.test.ts, src/theme.test.ts, src/cleanupRefresh.test.ts and the component tests under src/components/ (Header, Footer, SectionNav, CleanupView, SettingsView, Hint, TimeRangeTimeline, ui). Fast (seconds), no Rust build or native window needed. CI runs this alongside Test: Rust workspace. For interactive re-runs use 'pnpm test:watch' in a terminal.",
+      "group": "test",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Test: Rust workspace",
+      "type": "shell",
+      "command": "cargo test --workspace",
+      "detail": "Compiles and runs every Rust test in the workspace: core safety rules, adapters, Docker and cleanup integrations, platform crates, menubar and the Tauri shell. This is the default Test task (Terminal → Run Test Task). Slower than the focused core-only run, but catches cross-crate regressions; CI runs the same command on macOS, Linux and Windows.",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Test: Core safety",
+      "type": "shell",
+      "command": "cargo test -p devvisor-core",
+      "detail": "Runs only the devvisor-core tests, including crates/core/tests/safety.rs: PID reuse, whitelist checks and process-tree signalling against a fake platform, so no real signals are sent. The fastest feedback loop when changing cleanup/stop logic. Does not cover adapters, integrations or platform code — run Test: Rust workspace before pushing.",
+      "group": "test",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Verify: CI parity",
+      "type": "shell",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Build: Frontend", "Test: Frontend", "Test: Rust workspace", "Build: Release binary"],
+      "detail": "Local pre-push check that mirrors .github/workflows/build.yml: Build: Frontend → Test: Frontend → Test: Rust workspace → Build: Release binary, stopping at the first failure. The release build dominates the runtime, so this is much slower than any single task. It does not create an installer and does not replace the manual desktop checklists in the README.",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Tools: Generate icons",
+      "type": "shell",
+      "command": "python3 scripts/gen_icons.py",
+      "detail": "Regenerates src-tauri/icons/ from the eye artwork defined in scripts/gen_icons.py: the PNG sizes, icon.icns (via the macOS 'iconutil' tool) and icon.ico. Only needed when changing the glyph or branding in that script — normal builds reuse the committed icons. No third-party Python packages are required; the .icns step needs macOS.",
+      "problemMatcher": []
+    }
+  ]
+}

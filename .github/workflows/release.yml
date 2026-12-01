@@ -1,0 +1,246 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+# tauri-action merges each build into the release's latest.json, so two builds
+# must never touch the release at the same time. A job-level concurrency group
+# cannot provide that here: GitHub cancels older *pending* requests when a
+# newer one queues, which silently drops matrix jobs (this happened to the
+# Linux AppImage on the first v0.1.0 run). The three builds are therefore
+# chained with `needs` — one runs at a time, deterministically.
+concurrency:
+  group: devvisor-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos-arm:
+    name: Build macOS Apple Silicon
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check updater signing key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY repository secret is required to sign updater artifacts."
+            exit 1
+          fi
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: aarch64-apple-darwin
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and upload bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Devvisor v__VERSION__'
+          releaseBody: |
+            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`
+            then `brew install --cask devvisor`.
+
+            Linux: download the AppImage and run the `install-linux.sh` helper
+            from this release. Verify with `checksums.txt`.
+
+            Both paths self-update, so you only need to install once.
+          releaseDraft: true
+          generateReleaseNotes: true
+          args: '--target aarch64-apple-darwin --bundles dmg,app'
+
+  macos-intel:
+    name: Build macOS Intel
+    needs: macos-arm
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check updater signing key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY repository secret is required to sign updater artifacts."
+            exit 1
+          fi
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64-apple-darwin
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and upload bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Devvisor v__VERSION__'
+          releaseBody: |
+            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`
+            then `brew install --cask devvisor`.
+
+            Linux: download the AppImage and run the `install-linux.sh` helper
+            from this release. Verify with `checksums.txt`.
+
+            Both paths self-update, so you only need to install once.
+          releaseDraft: true
+          generateReleaseNotes: true
+          args: '--target x86_64-apple-darwin --bundles dmg,app'
+
+  linux:
+    name: Build Linux AppImage
+    needs: macos-intel
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check updater signing key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY repository secret is required to sign updater artifacts."
+            exit 1
+          fi
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: linux
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # Ubuntu 22.04 keeps the AppImage's glibc baseline low enough for
+      # older distributions.
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and upload bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Devvisor v__VERSION__'
+          releaseBody: |
+            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`
+            then `brew install --cask devvisor`.
+
+            Linux: download the AppImage and run the `install-linux.sh` helper
+            from this release. Verify with `checksums.txt`.
+
+            Both paths self-update, so you only need to install once.
+          releaseDraft: true
+          generateReleaseNotes: true
+          args: '--bundles appimage'
+
+  checksums:
+    name: Publish checksums
+    needs: [macos-arm, macos-intel, linux]
+    runs-on: ubuntu-22.04
+    concurrency:
+      group: devvisor-release-upload-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download "${GITHUB_REF_NAME}" --dir artifacts --clobber
+
+      - name: Build checksums.txt
+        run: |
+          cd artifacts
+          find . -maxdepth 1 -type f ! -name 'checksums.txt' -print0 \
+            | sort -z | xargs -0 sha256sum > ../checksums.txt
+
+      - name: Upload checksums.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" checksums.txt --clobber

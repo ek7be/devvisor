@@ -1,0 +1,9 @@
+[package]
+name = "devvisor-platform-linux"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+devvisor-core.workspace = true

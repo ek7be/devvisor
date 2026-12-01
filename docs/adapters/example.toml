@@ -1,0 +1,31 @@
+# Data-only adapter example for Devvisor.
+#
+# Copy this file to the `adapters/` folder inside Devvisor's app-data directory
+# (next to settings.json). Only recognition and loopback health are described:
+# a downloaded adapter can never name a program to execute.
+
+id = "my-framework"
+display_name = "My Framework"
+icon = "generic"
+
+# Ports are hints only; they never identify a server.
+default_ports = [4321]
+
+# Project dependency names (package.json / pyproject.toml / requirements.txt)
+# and substrings of the process command line. Both are case-insensitive.
+markers = ["my-framework"]
+command_tokens = ["myfw dev"]
+
+# Specificity: 1-100. Built-in adapters win ties.
+score = 70
+
+# Optional loopback-relative health path. Full URLs are rejected.
+[health]
+path = "/healthz"
+expect_status = 200
+
+# Optional lifecycle names from a fixed vocabulary. Valid names are
+# "node-version" and "python-version"; arbitrary argv is not accepted.
+# [lifecycle]
+# status = "node-version"
+# logs = "python-version"

@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/core",
+  "crates/cli",
+  "crates/platform-macos",
+  "crates/platform-linux",
+  "crates/platform-windows",
+  "crates/adapters",
+  "crates/integrations/docker",
+  "crates/integrations/cleanup",
+  "crates/menubar",
+  "crates/app",
+  "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Devvisor contributors"]
+license = "MIT"
+
+[workspace.dependencies]
+devvisor-core = { path = "crates/core" }
+devvisor-adapters = { path = "crates/adapters" }
+devvisor-platform-macos = { path = "crates/platform-macos" }
+devvisor-platform-linux = { path = "crates/platform-linux" }
+devvisor-platform-windows = { path = "crates/platform-windows" }
+devvisor-docker = { path = "crates/integrations/docker" }
+devvisor-cleanup = { path = "crates/integrations/cleanup" }
+devvisor-menubar = { path = "crates/menubar" }
+devvisor-app = { path = "crates/app" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "2"
+base64 = "0.22"
+rodio = "0.21"
+globset = "0.4"
+trash = "5"

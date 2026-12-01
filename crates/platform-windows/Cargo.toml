@@ -1,0 +1,10 @@
+[package]
+name = "devvisor-platform-windows"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+devvisor-core.workspace = true
+serde_json.workspace = true
