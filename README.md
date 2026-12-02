@@ -803,7 +803,8 @@ Before the first release:
 
 For each release:
 
-1. Bump `version` in `Cargo.toml` (workspace), `src-tauri/tauri.conf.json`, and
+1. Bump `version` in `Cargo.toml` (workspace), `src-tauri/tauri.conf.json`,
+   `package.json` (cosmetic, but it shows in build logs), and
    `Casks/devvisor.rb` (or let `bump-cask.yml` open a PR after publishing).
 2. Push a `v*.*.*` tag. `release.yml` builds both macOS DMGs and the AppImage,
    then publishes `checksums.txt` and `latest.json` into a **draft** release.
