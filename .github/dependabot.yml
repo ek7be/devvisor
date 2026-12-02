@@ -1,0 +1,19 @@
+# Dependabot: keep the GitHub Actions pinned in .github/workflows current.
+#
+# The repository had five dependency PRs whose branches predated the initial
+# commit (a history squash) and no config file behind them, so no new PRs were
+# ever going to arrive. This restores the automation.
+#
+# Minor and patch bumps are grouped into one PR; a major bump stays on its own
+# because those need reading (tauri-action v1 renamed release assets, for
+# example) and should land with a release, not silently in a batch.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
