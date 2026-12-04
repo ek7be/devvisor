@@ -380,11 +380,12 @@
           <div class="code">
             <div class="code-head">
               <span>macOS · Homebrew</span>
-              <button class="copy" type="button" data-copy="brew tap ek7be/devvisor https://github.com/ek7be/devvisor&#10;brew install --cask devvisor" aria-label="Copy the macOS install command">
+              <button class="copy" type="button" data-copy="brew tap ek7be/devvisor https://github.com/ek7be/devvisor&#10;brew trust ek7be/devvisor&#10;brew install --cask devvisor" aria-label="Copy the macOS install command">
                 <svg class="icon icon-sm"><use href="#i-copy" /></svg><span class="copy-label">Copy</span>
               </button>
             </div>
             <pre><code>brew tap ek7be/devvisor https://github.com/ek7be/devvisor
+brew trust ek7be/devvisor
 brew install --cask devvisor</code></pre>
           </div>
 
@@ -403,7 +404,9 @@ bash install-linux.sh</code></pre>
         <div class="install-notes">
           <p>
             The Homebrew cask removes the Gatekeeper quarantine flag from the unsigned
-            build; a direct DMG needs the usual <strong>Open Anyway</strong> step. On
+            build; a direct DMG needs the usual <strong>Open Anyway</strong> step. The
+            cask lives in a third-party tap, so it is not listed on brew.sh — and
+            recent Homebrew releases require <code>brew trust</code> before loading it. On
             Linux the helper installs to <code>~/.local</code>, verifies the download
             against <code>checksums.txt</code> and needs WebKitGTK 4.1 plus an
             AppIndicator library. GNOME needs the AppIndicator extension.

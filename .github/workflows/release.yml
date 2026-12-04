@@ -112,8 +112,9 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: 'Devvisor v__VERSION__'
           releaseBody: |
-            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`
-            then `brew install --cask devvisor`.
+            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`,
+            then `brew trust ek7be/devvisor` (recent Homebrew), then
+            `brew install --cask devvisor`.
 
             Linux: download the AppImage and run the `install-linux.sh` helper
             from the repository (it fetches the latest release and verifies
@@ -178,8 +179,9 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: 'Devvisor v__VERSION__'
           releaseBody: |
-            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`
-            then `brew install --cask devvisor`.
+            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`,
+            then `brew trust ek7be/devvisor` (recent Homebrew), then
+            `brew install --cask devvisor`.
 
             Linux: download the AppImage and run the `install-linux.sh` helper
             from the repository (it fetches the latest release and verifies
@@ -254,8 +256,9 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: 'Devvisor v__VERSION__'
           releaseBody: |
-            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`
-            then `brew install --cask devvisor`.
+            macOS: `brew tap ek7be/devvisor https://github.com/ek7be/devvisor`,
+            then `brew trust ek7be/devvisor` (recent Homebrew), then
+            `brew install --cask devvisor`.
 
             Linux: download the AppImage and run the `install-linux.sh` helper
             from the repository (it fetches the latest release and verifies

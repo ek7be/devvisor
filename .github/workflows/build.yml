@@ -1,7 +1,8 @@
 # Build and Test: CI for every push and pull request that touches code.
 # Runs the frontend build and tests plus the Rust tests on three runners
 # (Linux x86_64, macOS aarch64, Windows x86_64) and compiles the release
-# executable. No artifacts are published here — installers and updater
+# executable. A fourth job validates the Homebrew cask and the DMG URLs it
+# points at. No artifacts are published here — installers and updater
 # artifacts are built by "Publish Release Bundles" when a tag is pushed.
 name: Build and Test
 
@@ -107,3 +108,40 @@ jobs:
         # matters on macOS, where the host (Intel) differs from the target
         # (aarch64); the other rows build their own host triple.
         run: cargo build -p devvisor --release --target ${{ matrix.target }}
+
+  cask:
+    name: Validate Homebrew cask
+    # Homebrew breaks cask stanzas between majors (post_install became
+    # postflight, then postflight_steps), and a 404 in the Intel URL only
+    # shows up for users on that architecture. Both are cheap to check here.
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Load the cask into a local tap
+        run: |
+          brew tap-new devvisor/cask-audit --no-git
+          tap="$(brew --repository devvisor/cask-audit)"
+          mkdir -p "$tap/Casks"
+          cp Casks/devvisor.rb "$tap/Casks/devvisor.rb"
+          brew trust devvisor/cask-audit
+
+      - name: Audit the cask
+        # Offline audit: catches removed or renamed stanzas, invalid
+        # conditional blocks and dataset errors without downloading the DMG.
+        run: brew audit --cask devvisor/cask-audit/devvisor
+
+      - name: Verify every DMG the cask points at exists
+        # Tauri names the Intel bundle x64, not x86_64. A typo there fails
+        # only for users on that architecture, so check both URLs directly.
+        run: |
+          version="$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/devvisor.rb)"
+          test -n "$version" || { echo "::error::no version line in the cask"; exit 1; }
+          arches="$(sed -n 's/.*Devvisor_#{version}_\([a-z0-9]*\)\.dmg.*/\1/p' Casks/devvisor.rb)"
+          test -n "$arches" || { echo "::error::no DMG URLs found in the cask"; exit 1; }
+          while IFS= read -r arch; do
+            url="https://github.com/ek7be/devvisor/releases/download/v${version}/Devvisor_${version}_${arch}.dmg"
+            code="$(curl -sIL -o /dev/null -w '%{http_code}' "$url")"
+            echo "$arch: $code $url"
+            test "$code" = "200" || { echo "::error::$url returned $code"; exit 1; }
+          done <<< "$arches"

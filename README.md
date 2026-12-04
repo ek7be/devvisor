@@ -152,6 +152,7 @@ Pre-built bundles are attached to each [GitHub release](https://github.com/ek7be
 
 ```bash
 brew tap ek7be/devvisor https://github.com/ek7be/devvisor
+brew trust ek7be/devvisor   # required by recent Homebrew
 brew install --cask devvisor
 ```
 
@@ -161,6 +162,12 @@ Silicon and Intel); the cask picks the right one. You can also download a DMG
 directly and allow it once via **System Settings → Privacy & Security → Open
 Anyway**, or run `xattr -dr com.apple.quarantine /Applications/Devvisor.app`.
 The private menu-bar hiding API means Devvisor will never be on the App Store.
+
+The cask lives in a third-party tap, so it is not listed in the search on
+[brew.sh](https://brew.sh/) or `formulae.brew.sh` — those index only Homebrew's
+official taps. After the tap is added, `brew search devvisor` finds it.
+Recent Homebrew releases also refuse to load a third-party tap until it is
+trusted; `brew trust ek7be/devvisor` records that in `~/.homebrew/trust.json`.
 
 ### Linux
 
@@ -801,9 +808,12 @@ Before the first release:
 
 For each release:
 
-1. Bump `version` in `Cargo.toml` (workspace), `src-tauri/tauri.conf.json`,
-   `package.json` (cosmetic, but it shows in build logs), and
-   `Casks/devvisor.rb` (or let `bump-cask.yml` open a PR after publishing).
+1. Bump `version` in `Cargo.toml` (workspace), `src-tauri/tauri.conf.json` and
+   `package.json` (cosmetic, but it shows in build logs). Leave
+   `Casks/devvisor.rb` alone: `bump-cask.yml` bumps it after the release is
+   published. The cask check in *Build and Test* requires the DMGs it points at
+   to exist, so a cask bumped ahead of its release would 404 and block the tag
+   gate.
 2. Push a `v*.*.*` tag. `release.yml` builds both macOS DMGs and the AppImage,
    then publishes `checksums.txt` and `latest.json` into a **draft** release.
 3. Smoke-test the artifacts: install the DMG on a clean Mac and the AppImage on
