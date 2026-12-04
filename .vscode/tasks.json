@@ -5,14 +5,7 @@
       "label": "Setup: Install frontend deps",
       "type": "shell",
       "command": "pnpm install",
-      "detail": "Installs the JavaScript dependencies in node_modules from pnpm-lock.yaml (React, Vite, TypeScript, Vitest, testing-library, Tauri JS API). No Rust compilation and no app is launched. Run once after cloning, and again after pulling changes to package.json or pnpm-lock.yaml. Safe to re-run.",
-      "problemMatcher": []
-    },
-    {
-      "label": "Setup: Install Tauri CLI",
-      "type": "shell",
-      "command": "cargo install tauri-cli --version '^2' --locked",
-      "detail": "One-time tool install: compiles the Tauri v2 CLI into ~/.cargo/bin. Required only by the Dev: Full app and Build: Tauri bundle tasks; the pnpm tauri script is just a proxy for this CLI. Slow on first install (several minutes) and unnecessary for Vite-only work, plain cargo builds, or tests. The faster alternative is 'cargo binstall tauri-cli' if cargo-binstall is installed.",
+      "detail": "Installs the JavaScript dependencies in node_modules from pnpm-lock.yaml (React, Vite, TypeScript, Vitest, testing-library, Tauri JS API) plus the Tauri CLI (@tauri-apps/cli), which is a devDependency. No Rust compilation and no app is launched. Run once after cloning, and again after pulling changes to package.json or pnpm-lock.yaml. Safe to re-run.",
       "problemMatcher": []
     },
     {
@@ -26,8 +19,8 @@
     {
       "label": "Dev: Full app (Tauri)",
       "type": "shell",
-      "command": "cargo tauri dev",
-      "detail": "Compiles the Rust workspace in debug mode and launches the real Devvisor window and macOS menu bar. Tauri's beforeDevCommand starts 'pnpm dev' for you, so no separate Vite terminal is needed. React edits hot-reload; Rust edits trigger a rebuild and app restart. Use this to exercise IPC, the tray, process inspection, notifications and real actions. The app starts hidden — look for the eye icon in the menu bar. Actions send real TERM/KILL and can prune Docker, so keep test targets disposable. Needs the Tauri CLI installed.",
+      "command": "pnpm tauri dev",
+      "detail": "Compiles the Rust workspace in debug mode and launches the real Devvisor window and macOS menu bar. Tauri's beforeDevCommand starts 'pnpm dev' for you, so no separate Vite terminal is needed. React edits hot-reload; Rust edits trigger a rebuild and app restart. Use this to exercise IPC, the tray, process inspection, notifications and real actions. The app starts hidden — look for the eye icon in the menu bar. Actions send real TERM/KILL and can prune Docker, so keep test targets disposable. Runs the Tauri CLI from pnpm install; no separate install step.",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
@@ -65,8 +58,8 @@
     {
       "label": "Build: Tauri bundle",
       "type": "shell",
-      "command": "cargo tauri build",
-      "detail": "Packages a distributable app: runs the beforeBuildCommand ('pnpm build'), compiles the release binary and bundles it with dist/ into a platform installer (DMG on macOS, AppImage on Linux, etc.) under target/release/bundle/, including updater artifacts. Because createUpdaterArtifacts is enabled, TAURI_SIGNING_PRIVATE_KEY must be set in your shell or signing will fail. Needs the Tauri CLI and OS system dependencies. Takes minutes — use for final validation, not daily iteration.",
+      "command": "pnpm tauri build",
+      "detail": "Packages a distributable app: runs the beforeBuildCommand ('pnpm build'), compiles the release binary and bundles it with dist/ into a platform installer (DMG on macOS, AppImage on Linux, etc.) under target/release/bundle/, including updater artifacts. Because createUpdaterArtifacts is enabled, TAURI_SIGNING_PRIVATE_KEY must be set in your shell or signing will fail. Needs the OS system dependencies (the CLI comes from pnpm install). Takes minutes — use for final validation, not daily iteration.",
       "group": "build",
       "problemMatcher": []
     },

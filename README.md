@@ -283,12 +283,12 @@ Windows MSVC SDKs are needed for a full cross-build.
 ```bash
 pnpm build
 cargo build -p devvisor --release   # target/release/devvisor (or devvisor.exe)
-cargo tauri build --bundles dmg,app  # macOS (the `app` target carries the updater signature)
-cargo tauri build --bundles appimage # Linux
+pnpm tauri build --bundles dmg,app  # macOS (the `app` target carries the updater signature)
+pnpm tauri build --bundles appimage # Linux
 ```
 
 Bundling produces signed **update** artifacts, so `TAURI_SIGNING_PRIVATE_KEY`
-must be set (to the contents of the key file) before running `cargo tauri build`.
+must be set (to the contents of the key file) before running `pnpm tauri build`.
 Tagging a `v*.*.*` release runs `.github/workflows/release.yml`, which builds the
 DMGs and AppImage, attaches `checksums.txt` and `latest.json`, and opens a draft
 release. See [Releasing](#releasing) for the full checklist.
@@ -311,12 +311,10 @@ Use **native macOS** for iterative work — no VM or container. The menu bar
 (`NSStatusBar`) and the `lsof`/`ps` process inspection this app relies on only
 behave correctly on the real desktop.
 
-Install the Tauri CLI once (the `pnpm tauri` script is just a proxy for it):
-
-```bash
-cargo install tauri-cli --version '^2' --locked
-# faster, if cargo-binstall is installed: cargo binstall tauri-cli
-```
+The Tauri CLI comes from `pnpm install`: it is a devDependency
+(`@tauri-apps/cli`), so `pnpm tauri` — and every VS Code task — runs the
+version pinned in `pnpm-lock.yaml`, the same one CI uses. `cargo tauri` still
+works if you prefer a cargo-installed CLI, but it is no longer required.
 
 Then pick the fastest layer that answers your question:
 
@@ -326,10 +324,10 @@ Then pick the fastest layer that answers your question:
 | Frontend tests | `pnpm test` | Vitest: format helpers, cleanup IPC bindings, snapshot/auto UI and settings | seconds |
 | Scanner (no UI) | `cargo run -p devvisor-app --example scan` | raw inventory/detection output | seconds |
 | UI layout only | `pnpm dev` → http://localhost:5173 | React HMR; IPC data is empty outside the webview | instant |
-| **Full app (main loop)** | `cargo tauri dev` | React HMR + Rust rebuild with app auto-restart, real tray and IPC | seconds |
-| Local `.app` | `cargo tauri build` | final validation against the Phase 7 checklist | minutes |
+| **Full app (main loop)** | `pnpm tauri dev` | React HMR + Rust rebuild with app auto-restart, real tray and IPC | seconds |
+| Local `.app` | `pnpm tauri build` | final validation against the Phase 7 checklist | minutes |
 
-Because `beforeDevCommand` is `pnpm dev`, `cargo tauri dev` starts Vite for you
+Because `beforeDevCommand` is `pnpm dev`, `pnpm tauri dev` starts Vite for you
 from `tauri.conf.json` — no separate frontend terminal needed.
 
 The app starts hidden. After launch, look for the eye icon in the menu bar:
@@ -794,7 +792,7 @@ full rather than leaving icons hidden with no way to restore them.
 
 Before the first release:
 
-1. Generate an updater key pair with `cargo tauri signer generate -w ~/.tauri/devvisor.key`
+1. Generate an updater key pair with `pnpm tauri signer generate -w ~/.tauri/devvisor.key`
    and add the **private** key as the repository secret `TAURI_SIGNING_PRIVATE_KEY`
    (plus `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if you used a password). The public
    key already in `tauri.conf.json` must match; never commit the private key.

@@ -1,8 +1,16 @@
-# Publish Release Bundles: triggered by pushing a v*.*.* tag. Builds the
-# macOS (Apple Silicon + Intel) and Linux AppImage installers with signed
+# Publish Release Bundles: triggered by pushing a v*.*.* tag. Refuses to
+# build unless "Build and Test" is green for the tagged commit, then builds
+# the macOS (Apple Silicon + Intel) and Linux AppImage installers with signed
 # updater artifacts, uploads them to a draft GitHub release, then generates
 # checksums.txt for verification. Publishing the release also triggers
 # "Bump Homebrew Cask" to open its version-bump pull request.
+#
+# The bundle jobs run the lockfile-pinned @tauri-apps/cli that `pnpm install`
+# puts in node_modules (via tauriScript), not a cargo-installed clone. The old
+# `cargo install tauri-cli --version '^2' --locked` step compiled the CLI from
+# source on every job: 9m50s of the v0.1.2 macOS Apple Silicon job, and the
+# same again for Intel and Linux. Tauri ships prebuilt binaries for each
+# platform, and npm wraps them, so that time bought nothing.
 name: Publish Release Bundles
 
 on:
@@ -24,8 +32,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    name: Require a green Build and Test run
+    runs-on: ubuntu-latest
+    # The workflow sets contents: write, which zeroes every other scope, and
+    # `gh run list` needs actions: read. Keep this explicit.
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check the tagged SHA passed Build and Test
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" \
+            --workflow "Build and Test" --commit "$SHA" --limit 1 \
+            --json conclusion --jq '.[0].conclusion')
+          echo "Build and Test for $SHA: ${conclusion:-<no run>}"
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::Build and Test is not green for $SHA; tag again after the branch run passes."
+            exit 1
+          fi
+
   macos-arm:
     name: Build macOS Apple Silicon
+    needs: gate
     # Built on the Intel image on purpose. The arm64 hosted pool is the one
     # that stalls (actions/runner-images#15291) and was mid-image-rollout on
     # 2026-12-01, when every arm64 job here and in build.yml failed with zero
@@ -67,9 +99,6 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version '^2' --locked
-
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
@@ -94,6 +123,7 @@ jobs:
             Both paths self-update, so you only need to install once.
           releaseDraft: true
           generateReleaseNotes: true
+          tauriScript: 'pnpm tauri'
           args: '--target aarch64-apple-darwin --bundles dmg,app'
 
   macos-intel:
@@ -135,9 +165,6 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version '^2' --locked
-
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
@@ -162,6 +189,7 @@ jobs:
             Both paths self-update, so you only need to install once.
           releaseDraft: true
           generateReleaseNotes: true
+          tauriScript: 'pnpm tauri'
           args: '--target x86_64-apple-darwin --bundles dmg,app'
 
   linux:
@@ -213,9 +241,6 @@ jobs:
             libasound2-dev \
             patchelf
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version '^2' --locked
-
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
@@ -240,6 +265,7 @@ jobs:
             Both paths self-update, so you only need to install once.
           releaseDraft: true
           generateReleaseNotes: true
+          tauriScript: 'pnpm tauri'
           args: '--bundles appimage'
 
   checksums:
